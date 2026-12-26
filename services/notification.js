@@ -308,7 +308,14 @@ function formatMessage(game, next = false) {
   const capitalizedSource = capitalize(source);
   const launcherUrl = getLauncherUrl(game);
 
-  let message = `🎮 Nuevo juego gratis ${offerType} en ${capitalizedSource}: *${title}*\n\n[🌐 ¡${actionText} acá!](${url})`;
+  const gameDescription = game.isDlc
+    ? `📦 DLC para: [${game.baseGame}](https://store.steampowered.com/app/${game.baseGameId})\n\n`
+    : '';
+
+  let message =
+    `🎮 Nuevo ${game.isDlc ? 'DLC' : 'juego'} gratis ${offerType} en ${capitalizedSource}: *${title}*\n\n` +
+    gameDescription +
+    `[🌐 ¡${actionText} acá!](${url})`;
 
   if (launcherUrl) {
     message += `  ·  [🚀 Ver en la app](${launcherUrl})`;
@@ -382,7 +389,16 @@ function formatEmbed(game, next = false) {
     .setTitle(game.title)
     .setColor(config.color)
     .setAuthor(author)
-    .setDescription(`${links.join('  ·  ')}`)
+    .setDescription(
+      [
+        game.isDlc
+          ? `**DLC para:** [${game.baseGame}](https://store.steampowered.com/app/${game.baseGameId})`
+          : null,
+        links.join('  ·  '),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+    )
     .addFields({
       name: `🕐 ${dateLabel}`,
       value: dateValue,

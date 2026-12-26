@@ -12,6 +12,9 @@ const { Game } = require('../models/Game');
 const UserAgent = require('user-agents');
 const logger = require('../utils/logger');
 
+const STEAM_API_URL = 'https://store.steampowered.com/api/appdetails';
+const STEAM_API_CONCURRENCY = 5;
+
 puppeteer.use(StealthPlugin());
 
 async function checkGames(next, force) {
@@ -255,13 +258,84 @@ async function fetchSteamGames(next) {
 
     await page.close();
 
-    return games;
+    return await enrichSteamGames(games);
   } catch (error) {
     logger.error('Error fetching Steam games: ' + error.message);
     if (!page.isClosed())
       await page.screenshot({ path: 'logs\\puppeteer-error.png' });
     return [];
   }
+}
+
+async function enrichSteamGame(game) {
+  try {
+    const { data } = await axios.get(STEAM_API_URL, {
+      params: {
+        appids: game.id,
+        cc: 'ar',
+        l: 'english',
+      },
+      timeout: 10000,
+    });
+
+    const appData = data?.[game.id]?.data;
+
+    if (!appData) {
+      logger.warn(`Steam API no devolvió información para ${game.id}`);
+
+      return game;
+    }
+
+    if (appData.type !== 'dlc') {
+      return game;
+    }
+
+    const fullGame = appData.fullgame;
+
+    if (!fullGame?.appid || !fullGame?.name) {
+      logger.warn(`DLC ${game.id} sin información del juego base.`);
+
+      return game;
+    }
+
+    game.isDlc = true;
+    game.baseGame = fullGame.name;
+    game.baseGameId = String(fullGame.appid);
+
+    logger.info(`DLC detectado: ${game.title} → ${game.baseGame}`);
+
+    return game;
+  } catch (error) {
+    logger.warn(
+      `Error consultando Steam API para ${game.id}: ${error.message}`,
+    );
+
+    return game;
+  }
+}
+
+async function enrichSteamGames(games) {
+  const results = new Array(games.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < games.length) {
+      const index = nextIndex++;
+
+      results[index] = await enrichSteamGame(games[index]);
+    }
+  }
+
+  const workers = Array.from(
+    {
+      length: Math.min(STEAM_API_CONCURRENCY, games.length),
+    },
+    () => worker(),
+  );
+
+  await Promise.all(workers);
+
+  return results;
 }
 
 function filterNewGames(data) {
