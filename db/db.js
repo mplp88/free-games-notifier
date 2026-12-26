@@ -138,6 +138,20 @@ async function initializeDatabase() {
         'TEXT',
       );
 
+      await addColumnIfMissing('notified_games', 'isDlc', 'INTEGER DEFAULT 0');
+
+      await addColumnIfMissing(
+        'notified_games',
+        'baseGame',
+        'TEXT DEFAULT NULL',
+      );
+
+      await addColumnIfMissing(
+        'notified_games',
+        'baseGameId',
+        'TEXT DEFAULT NULL',
+      );
+
       logger.info('Base de datos inicializada correctamente.');
     } catch (error) {
       initializationPromise = null;
@@ -158,8 +172,9 @@ async function initializeDatabase() {
 function saveNotifiedGame(game) {
   return run(
     `INSERT OR REPLACE INTO notified_games
-      (game_id, title, url, start_date, end_date, source, imageUrl)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      (game_id, title, url, start_date, end_date, source, imageUrl,
+       isDlc, baseGame, baseGameId)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       game.id,
       game.title,
@@ -168,6 +183,9 @@ function saveNotifiedGame(game) {
       game.offer.endDate,
       game.source,
       game.imageUrl || '',
+      game.isDlc ? 1 : 0,
+      game.baseGame || null,
+      game.baseGameId || null,
     ],
   );
 }
@@ -274,6 +292,9 @@ function mapGame(row) {
     },
     row.source,
     row.imageUrl || '',
+    Boolean(row.isDlc),
+    row.baseGame || null,
+    row.baseGameId || null,
   );
 }
 

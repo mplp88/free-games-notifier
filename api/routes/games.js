@@ -15,6 +15,9 @@ router.get('/current', async (req, res) => {
       endDate: game.offer.endDate,
       source: game.source,
       imageUrl: game.imageUrl,
+      isDlc: game.isDlc,
+      baseGame: game.baseGame,
+      baseGameId: game.baseGameId,
     }));
 
     res.json(result);
