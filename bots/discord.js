@@ -214,7 +214,6 @@ async function sendHelpMessage(interaction) {
 
   const part2 =
     `🟢 *Comandos básicos*\n` +
-    `/start - Inicia el bot y muestra el mensaje de bienvenida\n` +
     `/subscribe - Te suscribe a las notificaciones automáticas de juegos\n` +
     `/unsubscribe - Deja de enviarte notificaciones\n` +
     `/help - Muestra este mensaje de ayuda\n` +
